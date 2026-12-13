@@ -1,0 +1,32 @@
+#!/bin/bash
+
+START_SEQ_HEX="3d"
+SEQ_DEC=$((16#$START_SEQ_HEX))
+ADAPTER="${1:-hci0}"
+
+trap 'printf "\n\nScript stopped.\nUpdate START_SEQ_HEX to: \"%02x\" for your next run.\n" $SEQ_DEC; exit 0' SIGINT
+
+echo "Starting rainbow loop. Press Ctrl+C to stop."
+
+while true; do
+  for i in {0..31}; do
+    HUE_DEC=$(( (i * 180) / 31 ))
+
+    HUE_HEX=$(printf "%02x" $HUE_DEC)
+
+    SEQ_HEX=$(printf "%02x" $SEQ_DEC)
+   
+    CHECKSUM_DEC=$(( (440 + HUE_DEC) % 256 ))
+    CHECKSUM_HEX=$(printf "%02x" $CHECKSUM_DEC)
+
+    PAYLOAD="00${SEQ_HEX}8000000d0e0a3ba1${HUE_HEX}646400000000140000${CHECKSUM_HEX}"
+
+    if ! blemon -a "$ADAPTER" gatt --service 0000ffff-0000-1000-8000-00805f9b34fb char write 0000ff01-0000-1000-8000-00805f9b34fb "$PAYLOAD"; then
+      printf 'Write failed. Retry with START_SEQ_HEX="%02x".\n' "$SEQ_DEC" >&2
+      exit 1
+    fi
+
+    SEQ_DEC=$(( (SEQ_DEC % 255) + 1 ))
+    sleep 0.1
+  done
+done

@@ -1,0 +1,5 @@
+#!/bin/bash
+ADAPTER="${1:-hci0}"
+PAYLOAD="00018000000d0e0a3ba100646400000000140000b8"
+
+blemon -a "$ADAPTER" gatt --service 0000ffff-0000-1000-8000-00805f9b34fb char write 0000ff01-0000-1000-8000-00805f9b34fb "$PAYLOAD"
